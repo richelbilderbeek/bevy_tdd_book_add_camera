@@ -7,9 +7,13 @@ pub fn create_app(initial_camera_scale: f32) -> App {
     let mut app = App::new();
     app.add_systems(Startup, add_player);
     let add_camera_fn = move |mut commands: Commands| {
-        let mut bundle = Camera2d::default();
-        bundle.projection.scale = initial_camera_scale;
-        commands.spawn(bundle);
+        commands.spawn((
+            Camera2d,
+            Projection::Orthographic(OrthographicProjection {
+                scale: initial_camera_scale,
+                ..OrthographicProjection::default_2d()
+            }),
+        ));
     };
     app.add_systems(Startup, add_camera_fn);
     app.update();
@@ -18,11 +22,9 @@ pub fn create_app(initial_camera_scale: f32) -> App {
 
 fn add_player(mut commands: Commands) {
     commands.spawn((
-        Sprite {
-            transform: Transform {
-                scale: Vec3::new(128.0, 32.0, 0.0),
-                ..default()
-            },
+        Sprite::default(),
+        Transform {
+            scale: Vec3::new(128.0, 32.0, 0.0),
             ..default()
         },
         Player,
@@ -43,22 +45,25 @@ fn count_n_players(app: &mut App) -> usize {
 
 #[cfg(test)]
 fn get_camera_scale(app: &mut App) -> f32 {
-    let mut query = app.world_mut().query::<&OrthographicProjection>();
-    let projection = query.single(app.world());
+    let mut query = app.world_mut().query::<&Projection>();
+    let projection = query.single(app.world()).unwrap();
+    let Projection::Orthographic(projection) = projection else {
+        panic!("The camera must have an orthographic projection");
+    };
     projection.scale
 }
 
 #[cfg(test)]
 fn get_player_position(app: &mut App) -> Vec2 {
     let mut query = app.world_mut().query::<(&Transform, &Player)>();
-    let (transform, _) = query.single(app.world());
+    let (transform, _) = query.single(app.world()).unwrap();
     transform.translation.xy()
 }
 
 #[cfg(test)]
 fn get_player_size(app: &mut App) -> Vec2 {
     let mut query = app.world_mut().query::<(&Transform, &Player)>();
-    let (transform, _) = query.single(app.world());
+    let (transform, _) = query.single(app.world()).unwrap();
     transform.scale.xy()
 }
 
